@@ -1,0 +1,9 @@
+# Normalize all text files to LF line endings in the repository and working tree.
+* text eol=lf
+
+# Windows batch files must keep CRLF line endings; cmd.exe can misparse LF-only .bat files (labels, multi-line blocks).
+*.bat text eol=crlf
+
+*.jar   binary
+*.png   binary
+*.xz    binary

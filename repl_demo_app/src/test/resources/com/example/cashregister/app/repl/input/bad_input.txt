@@ -1,0 +1,9 @@
+XYZ
+EUR
+
+
+abc
+1.00
+2.00
+BOGUS
+MOST

@@ -1,0 +1,26 @@
+// Graphical (Swing) demo application.
+plugins {
+    id 'org.springframework.boot'
+}
+
+dependencies {
+    // tango_lib brings core_lib with it, as an `api` dependency.
+    implementation project(':tango_lib')
+    implementation libs.spring.boot.starter
+    implementation libs.apache.commons.io
+    implementation libs.apache.commons.lang
+    implementation libs.jakarta.annotation.api
+    // core_lib's test fixtures, e.g. MainContextCapture; see core_lib/build.gradle.
+    testImplementation testFixtures(project(':core_lib'))
+}
+
+// The GUI tests open real windows, so they only run when requested, e.g. `./gradlew build -Pdesktop_demo_app_tests`.
+// `providers.gradleProperty` is the configuration-cache-friendly way to read a `-P` project property.
+def runGuiTests = providers.gradleProperty('desktop_demo_app_tests').isPresent()
+tasks.named('test', Test) {
+    onlyIf('the desktop_demo_app_tests project property is set') { runGuiTests }
+    // Spring Boot defaults `java.awt.headless` to true for every context it starts, including test contexts, which
+    // makes any window creation throw `HeadlessException`. The application's `main` sets it to false itself (see
+    // `DesktopApplication`); tests do not go through `main`, so the test JVM sets it here.
+    systemProperty 'java.awt.headless', 'false'
+}

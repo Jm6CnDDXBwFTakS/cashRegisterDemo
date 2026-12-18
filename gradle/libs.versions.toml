@@ -1,0 +1,91 @@
+# =====================================================================================================================
+# Gradle version catalog: the single place where every Java, plugin, and library version for this build is declared.
+#
+# Why a catalog, rather than a `versions.gradle` script with an `ext.versions` map: Gradle reads this file natively and
+# generates type-safe accessors (e.g. `libs.guava`, `libs.versions.java`, `libs.plugins.spring.boot`), so a misspelled
+# name fails the build instead of giving null.
+#
+# How to upgrade a library: change its version in [versions] below, then run `./gradlew clean build`.
+#   Example: guava = "33.8.0-jre"  ->  guava = "33.9.0-jre"
+#
+# Versions NOT listed here (Spring Framework, Jackson, JUnit, Mockito, Hamcrest, Jakarta annotations, ...) are managed
+# by the Spring Boot BOM (`spring-boot-dependencies`); upgrading `spring-boot` upgrades them as a tested set.
+# Overriding one of those individually is possible but should be rare: add a [versions] entry plus a `version.ref`.
+# =====================================================================================================================
+
+[versions]
+# Java language/toolchain version used to compile and run every module (see the root build.gradle).
+java = "25"
+
+# Spring
+spring-boot = "4.2.0"
+spring-shell = "4.0.4"
+# springdoc-openapi generates the OpenAPI description and the Swagger UI page of the REST demo application. Its major
+# version follows Spring Boot's (3.x is for Spring Boot 4); 3.3.0 is built against Spring Boot 4.2.0.
+#
+# Known exception to "upgrading spring-boot upgrades them as a tested set" (see the header): springdoc 3.3.0 pulls in
+# swagger-core 3.0.0, whose POM asks for Jackson 3.2.3 (annotations 2.22), newer than the BOM's 3.1.8 (2.21). A
+# `platform(...)` BOM only recommends versions, so Gradle picks the higher one, and the REST demo application runs
+# core_lib's JSON code on Jackson 3.2.3, while every other module, and core_lib's own tests, use 3.1.8. Check with
+# `./gradlew :rest_demo_app:dependencies --configuration runtimeClasspath`. It is left so, rather than forced down to
+# 3.1.8, because swagger-core may need the newer Jackson; the REST tests run the JSON code on 3.2.3.
+springdoc = "3.3.0"
+
+# Libraries with versions of their own. Most are not managed by the Spring Boot BOM; two are, and are pinned here on
+# purpose: commons-lang3, to use a newer version than the BOM's 3.21.0 (a catalog version overrides the BOM's), and
+# lombok, the same version as the BOM's, because the `lombokTool` configuration (root build.gradle) has no platform, so
+# it needs a version of its own.
+apache-commons-collections = "4.6.0"
+apache-commons-io = "2.22.0"
+apache-commons-lang = "3.22.0"
+apache-commons-text = "1.15.0"
+guava = "33.8.0-jre"
+lombok = "1.18.48"
+# ArchUnit checks the architecture in tests: which packages may use which (see core_lib's ArchitectureRules).
+archunit = "1.5.1"
+
+# Tooling
+jacoco = "0.8.16"
+# Note: the foojay toolchain-resolver plugin version lives in settings.gradle, because version catalogs are not yet
+# available while the settings `plugins {}` block is evaluated.
+
+[libraries]
+# BOMs (imported with `platform(...)`, they only supply versions; they add no code).
+spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+spring-shell-bom = { module = "org.springframework.shell:spring-shell-dependencies", version.ref = "spring-shell" }
+
+# Versions supplied by the Spring Boot BOM.
+jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations" }
+jackson-databind = { module = "tools.jackson.core:jackson-databind" }
+hamcrest = { module = "org.hamcrest:hamcrest" }
+jakarta-annotation-api = { module = "jakarta.annotation:jakarta.annotation-api" }
+junit-jupiter-api = { module = "org.junit.jupiter:junit-jupiter-api" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+mockito-core = { module = "org.mockito:mockito-core" }
+spring-boot-starter = { module = "org.springframework.boot:spring-boot-starter" }
+# Spring's dependency injection and component scanning, without Spring Boot: all the libraries need.
+spring-context = { module = "org.springframework:spring-context" }
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+# Spring MVC with embedded Tomcat, for the REST demo application. Spring Boot 4 renamed `spring-boot-starter-web` to
+# this; the old name still exists but is deprecated.
+spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
+# MockMvc test support for Spring MVC (in Spring Boot 4, the web test support moved out of spring-boot-starter-test).
+spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
+
+# Versions supplied by the Spring Shell BOM.
+spring-shell-starter = { module = "org.springframework.shell:spring-shell-starter" }
+
+# Versions declared above.
+# Written as two dotted keys, not one inline table, only to keep the line within 120 characters.
+apache-commons-collections.module = "org.apache.commons:commons-collections4"
+apache-commons-collections.version.ref = "apache-commons-collections"
+apache-commons-io = { module = "commons-io:commons-io", version.ref = "apache-commons-io" }
+apache-commons-lang = { module = "org.apache.commons:commons-lang3", version.ref = "apache-commons-lang" }
+apache-commons-text = { module = "org.apache.commons:commons-text", version.ref = "apache-commons-text" }
+archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
+springdoc-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }

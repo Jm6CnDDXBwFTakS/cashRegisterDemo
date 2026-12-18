@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- Tests of every module log warnings and errors only, apart from loggers that an application's
+         application.properties raises (logging.level.*, which Spring Boot applies on top of this file), e.g.
+         rest_demo_app's two startup loggers at INFO; logback reads logback-test.xml before any other configuration,
+         and every module's tests depend on these test fixtures. -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

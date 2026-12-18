@@ -1,0 +1,21 @@
+// =====================================================================================================================
+// Gradle settings: declares the multi-module layout and how Gradle obtains a JDK.
+// =====================================================================================================================
+
+plugins {
+    // Lets Gradle download a matching JDK automatically when the toolchain version requested in the root build.gradle
+    // (`libs.versions.java`, e.g. 25) is not installed locally. A locally installed JDK of that version is always
+    // preferred, so on a machine that already has it, nothing is downloaded.
+    //
+    // The version is written here (not in gradle/libs.versions.toml) because the version catalog is not yet available
+    // while this settings `plugins {}` block is evaluated.
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'cash_register'
+
+include 'core_lib'
+include 'repl_demo_app'
+include 'rest_demo_app'
+include 'desktop_demo_app'
+include 'tango_lib'

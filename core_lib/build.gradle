@@ -1,0 +1,40 @@
+// The core library: currency values, physical currency sets, parsers, and change calculators.
+plugins {
+    // `java-library` splits dependencies into `api`, which the library's public classes expose and so every module
+    // that uses the library needs too, and `implementation`, which stays inside the library. Example: public
+    // methods return commons-collections multisets, so commons-collections is `api`; commons-text is used only
+    // inside, so it is `implementation`, and a module that wants it must declare it itself.
+    id 'java-library'
+    // Test fixtures: helpers for tests, in src/testFixtures, that the tests of this module and of other modules can
+    // share, without being part of the library itself. Here: the OnlyOneException Hamcrest matchers, the architecture
+    // rules and their test base (ArchitectureRules, ArchitectureTestsBase), LoggingConfigTestsBase,
+    // SystemPropertyOverride, MainContextCapture, and InputStreamTranslatorResourceName. Keeping them out of src/main keeps Hamcrest, ArchUnit and JUnit out of the
+    // library and the application jars.
+    // Another module uses them with `testImplementation testFixtures(project(':core_lib'))`.
+    id 'java-test-fixtures'
+}
+
+dependencies {
+    api libs.spring.context
+    api libs.apache.commons.collections
+    api libs.guava
+    api libs.jackson.annotations
+    api libs.jackson.databind
+    implementation libs.apache.commons.io
+    implementation libs.apache.commons.lang
+    implementation libs.apache.commons.text
+
+    // The test fixtures' own dependencies: the BOM gives the versions; commons-collections because ExceptionList,
+    // which the matchers read, extends one of its classes; and Lombok, as in src/main, generates code at compile time
+    // only.
+    testFixturesApi platform(libs.spring.boot.bom)
+    testFixturesImplementation libs.apache.commons.collections
+    testFixturesImplementation libs.hamcrest
+    // MainContextCapture starts the applications' main methods in tests.
+    testFixturesImplementation libs.spring.boot.starter
+    // `api`: every module's ArchitectureTests extends ArchitectureTestsBase, whose tests use ArchUnit and JUnit types.
+    testFixturesApi libs.archunit
+    testFixturesApi libs.junit.jupiter.api
+    testFixturesCompileOnly libs.lombok
+    testFixturesAnnotationProcessor libs.lombok
+}

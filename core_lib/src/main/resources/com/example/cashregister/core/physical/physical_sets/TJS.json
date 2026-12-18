@@ -1,0 +1,69 @@
+{
+  "currency": "TJS",
+  "pieces": [
+    {
+      "name": "500 somoni note",
+      "unitValue": 50000
+    },
+    {
+      "name": "200 somoni note",
+      "unitValue": 20000
+    },
+    {
+      "name": "100 somoni note",
+      "unitValue": 10000
+    },
+    {
+      "name": "50 somoni note",
+      "unitValue": 5000
+    },
+    {
+      "name": "20 somoni note",
+      "unitValue": 2000
+    },
+    {
+      "name": "10 somoni note",
+      "unitValue": 1000
+    },
+    {
+      "name": "5 somoni coin or note",
+      "unitValue": 500
+    },
+    {
+      "name": "3 somoni coin or note",
+      "unitValue": 300
+    },
+    {
+      "name": "1 somoni coin or note",
+      "unitValue": 100
+    },
+    {
+      "name": "50 dirams coin or note",
+      "unitValue": 50
+    },
+    {
+      "name": "25 dirams coin",
+      "unitValue": 25
+    },
+    {
+      "name": "20 dirams coin or note",
+      "unitValue": 20
+    },
+    {
+      "name": "10 dirams coin",
+      "unitValue": 10
+    },
+    {
+      "name": "5 dirams coin or note",
+      "unitValue": 5
+    },
+    {
+      "name": "2 dirams coin",
+      "unitValue": 2
+    },
+    {
+      "name": "1 diram coin or note",
+      "unitValue": 1
+    }
+  ]
+}

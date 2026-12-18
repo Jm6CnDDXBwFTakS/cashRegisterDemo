@@ -1,0 +1,14 @@
+// Tango library: the original input format, the tango change calculator, and the tango results writer.
+plugins {
+    // See core_lib/build.gradle for `api` versus `implementation`.
+    id 'java-library'
+}
+
+dependencies {
+    // Tango's public classes extend and return core_lib's, e.g. TangoChangeCalculator extends ChangeCalculatorBase.
+    api project(':core_lib')
+    implementation libs.apache.commons.io
+    implementation libs.apache.commons.lang
+    // core_lib's test fixtures, ArchitectureTestsBase and InputStreamTranslatorResourceName; see core_lib/build.gradle.
+    testImplementation testFixtures(project(':core_lib'))
+}

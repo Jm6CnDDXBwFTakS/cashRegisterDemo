@@ -1,0 +1,18 @@
+// REST demo application (Spring MVC): calculates change for JSON input sent over HTTP, and documents its API with
+// springdoc-openapi (an OpenAPI description at /v3/api-docs and a Swagger UI page at /swagger-ui.html).
+plugins {
+    id 'org.springframework.boot'
+}
+
+dependencies {
+    // tango_lib brings core_lib with it, as an `api` dependency.
+    implementation project(':tango_lib')
+    implementation libs.apache.commons.lang
+    implementation libs.spring.boot.starter.webmvc
+    implementation libs.springdoc.webmvc.ui
+
+    testImplementation libs.spring.boot.starter.webmvc.test
+    // core_lib's test fixtures, e.g. MainContextCapture; see core_lib/build.gradle.
+    testImplementation testFixtures(project(':core_lib'))
+}
+

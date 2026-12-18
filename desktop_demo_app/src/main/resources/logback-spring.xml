@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- Logs warnings and errors only, so the console shows the application's own output rather than Spring's
+         startup lines. Raise one logger for one run by setting its Spring property,
+         e.g. logging.level.org.springframework to INFO. -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

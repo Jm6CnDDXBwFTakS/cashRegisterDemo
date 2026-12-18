@@ -1,0 +1,22 @@
+// Command-line REPL demo application (Spring Shell).
+plugins {
+    id 'org.springframework.boot'
+}
+
+dependencies {
+    // tango_lib brings core_lib with it, as an `api` dependency.
+    implementation project(':tango_lib')
+    implementation libs.spring.boot.starter
+    implementation libs.apache.commons.lang
+    // Spring Shell's own BOM supplies its versions; only this module uses Spring Shell.
+    implementation platform(libs.spring.shell.bom)
+    implementation libs.spring.shell.starter
+    // core_lib's test fixtures, e.g. MainContextCapture; see core_lib/build.gradle.
+    testImplementation testFixtures(project(':core_lib'))
+}
+
+// No bootRun settings: the REPL cannot run under bootRun. Spring Shell reads commands through the JVM's console
+// (`System.console()`), which Java provides only when the standard input and output are both a terminal, and Gradle
+// connects the application to pipes, so the shell prints its banner and ends at once. Run the jar in a terminal
+// instead: `./gradlew :repl_demo_app:bootJar`, then `java -jar repl_demo_app/build/libs/repl_demo_app.jar`; see README
+// "Modules", "repl_demo_app".

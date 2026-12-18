@@ -1,0 +1,9 @@
+ eur 
+de-DE
+de-DE
+
+5,00
+
+10,00
+ most 
+/exit

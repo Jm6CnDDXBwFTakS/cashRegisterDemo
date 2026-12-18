@@ -1,0 +1,9 @@
+{
+  "currency": "USD",
+  "pieces": [
+    {
+      "name": "nickel",
+      "unitValue": 5
+    }
+  ]
+}

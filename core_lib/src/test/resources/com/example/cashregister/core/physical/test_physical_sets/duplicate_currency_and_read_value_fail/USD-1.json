@@ -1,0 +1,9 @@
+{
+  "currency": "USD",
+  "pieces": [
+    {
+      "name": "penny",
+      "unitValue": 1
+    }
+  ]
+}

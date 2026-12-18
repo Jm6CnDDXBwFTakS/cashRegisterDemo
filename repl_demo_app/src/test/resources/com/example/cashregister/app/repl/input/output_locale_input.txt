@@ -1,0 +1,9 @@
+EUR
+de-DE
+en-US
+
+5,00
+
+10,00
+MOST
+/exit

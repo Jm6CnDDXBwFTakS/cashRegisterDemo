@@ -1,0 +1,198 @@
+// =====================================================================================================================
+// Root build: settings shared by every module.
+//
+// Versions come from the version catalog gradle/libs.versions.toml (accessed here as `libs`), never from literals in
+// build scripts. To upgrade Java, Spring, or a library, edit that file only.
+//
+// What every module shares (toolchain, Lombok, tests, coverage, Javadoc) is configured here; each module declares the
+// libraries it uses itself, in its own build.gradle, so a module's dependencies say what it really needs.
+// =====================================================================================================================
+
+plugins {
+    // Declared (but not applied) at the root so that every module resolves the same plugin version; the three demo
+    // applications (desktop, repl and rest) apply it in their own build.gradle files.
+    alias(libs.plugins.spring.boot) apply false
+}
+
+// Capture the root project's version catalog in a local variable. Inside `subprojects { }` a bare `libs` would be
+// looked up implicitly from the parent project, which Gradle 9 deprecates (an error in Gradle 10). Every project shares
+// the same catalog, so referencing the root's copy is equivalent.
+final catalog = libs
+
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'jacoco'
+    // The `eclipse` plugin adds `./gradlew eclipse` / `./gradlew cleanEclipse` tasks that generate or remove Eclipse
+    // project files. Eclipse Buildship does not need them (it reads the Gradle model directly), but they are harmless
+    // and also let Buildship pick up any `eclipse { }` customization made here.
+    apply plugin: 'eclipse'
+
+    repositories {
+        mavenCentral()
+    }
+
+    java {
+        // A toolchain pins the JDK used to compile, test, and run, independent of whichever JDK launched Gradle.
+        // Example: Gradle may run on JDK 21 while every module still compiles with JDK 25. If no local JDK matches,
+        // the foojay resolver (see settings.gradle) downloads one.
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(catalog.versions.java.get())
+        }
+    }
+
+    configurations {
+        // Holds only the Mockito jar, so it can be attached to the test JVM as a Java agent (see the `test` task).
+        mockitoAgent
+    }
+
+    dependencies {
+        // Bill-of-materials import: supplies versions for Spring, Jackson, JUnit, Mockito, etc., without adding any
+        // code. Gradle's native `platform(...)` does this itself, without the `io.spring.dependency-management`
+        // plugin. Declared on `implementation`, it also applies to a library's `api` dependencies, which the
+        // compile and runtime classpaths resolve together with `implementation`.
+        implementation platform(catalog.spring.boot.bom)
+        annotationProcessor platform(catalog.spring.boot.bom)
+
+        // Lombok generates code at compile time only, so it belongs on the compile and annotation-processor
+        // classpaths, not in the runtime classpath or packaged jars.
+        compileOnly catalog.lombok
+        annotationProcessor catalog.lombok
+
+        // spring-boot-starter-test bundles JUnit Jupiter, Mockito, Hamcrest, AssertJ, and spring-test.
+        testImplementation catalog.spring.boot.starter.test
+        // Required since Gradle 9: the JUnit Platform launcher must be on the test runtime classpath explicitly.
+        testRuntimeOnly catalog.junit.platform.launcher
+
+        mockitoAgent platform(catalog.spring.boot.bom)
+        mockitoAgent(catalog.mockito.core) { transitive = false }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        // Report use of deprecated and unchecked APIs, so upgrades surface problems as warnings rather than surprises.
+        options.compilerArgs.addAll(['-Xlint:deprecation', '-Xlint:unchecked'])
+    }
+
+    jacoco {
+        toolVersion = catalog.versions.jacoco.get()
+    }
+
+    tasks.named('test', Test) {
+        useJUnitPlatform()
+        // Mockito's inline mock maker instruments classes through a Java agent. Without this flag Mockito attaches
+        // the agent at runtime, which JDK 21+ warns about and a future JDK will block ("A Java agent has been loaded
+        // dynamically"). Loading it at JVM startup is the approach the Mockito documentation recommends.
+        // The argument provider resolves the jar path lazily, only when the tests actually run.
+        def mockitoAgentFiles = configurations.mockitoAgent
+        jvmArgumentProviders.add({
+            ["-javaagent:${mockitoAgentFiles.singleFile}".toString()]
+        } as CommandLineArgumentProvider)
+        // The agent appends to the bootstrap class path, which disables class-data sharing for app classes and makes
+        // the JVM print "Sharing is only supported for boot loader classes ...". Turning sharing off for the short-
+        // lived test JVM removes that noise; it only affects test JVM startup time, not results.
+        jvmArgs '-Xshare:off'
+        // Makes the no-argument toString() of CurrencyValue and PhysicalCurrency fail when application code calls it,
+        // so output code always says which locale it formats in, e.g. value.toString(locale). Test frameworks may
+        // still call it to describe a value. See core_lib's NoArgToStringCheck.
+        systemProperty 'cashregister.no-arg-to-string-check.enabled', 'true'
+        // Tests are skipped as "UP-TO-DATE" when nothing they depend on changed; `./gradlew test --rerun` forces a run.
+        finalizedBy tasks.named('jacocoTestReport')
+    }
+
+    // The applications' `bootRun`: forward the application's own JVM system properties given to Gradle (e.g.
+    // `-Dcashregister.currency=EUR`) to the application, so they can override values from the properties files. See
+    // README "Configuration", "Overrides".
+    // Why only the `cashregister.` ones: those are the project's own settings, and forwarding all of them would also
+    // copy Gradle's own properties and any `systemProp.*` values from gradle.properties files, such as proxy or
+    // truststore passwords, into the application, where Spring Boot reads every system property as a setting. Spring
+    // settings can still be given as arguments, e.g. `--args='--server.port=9090'`.
+    plugins.withId('org.springframework.boot') {
+        tasks.named('bootRun', JavaExec) {
+            def applicationProperties = System.properties.findAll { key, value ->
+                key.toString().startsWith('cashregister.')
+            }
+            systemProperties applicationProperties
+        }
+    }
+
+    tasks.named('jacocoTestReport') {
+        dependsOn tasks.named('test')
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // Javadoc from "delomboked" source.
+    //
+    // Why: Lombok generates code inside the compiler (an annotation processor), but the javadoc tool only reads the
+    // source text, so it never sees what Lombok adds. Two problems follow: the generated getters, setters, builders
+    // and constructors are missing from the Javadoc, and javadoc warns about a "default constructor" for every class
+    // whose real constructor Lombok generates, e.g. a utility class with @NoArgsConstructor(access = PRIVATE).
+    //
+    // How: Lombok's own delombok tool, which ships inside the Lombok jar, writes a copy of the source with the Lombok
+    // annotations replaced by the code they generate (see https://projectlombok.org/features/delombok). The javadoc
+    // task then reads that copy instead of src/main/java. The real source is never changed; the copy lives in
+    // build/delombok and is only used for Javadoc. Example: a field annotated @Getter in src/main/java becomes a field
+    // plus a getX() method in build/delombok, so getX() appears in the Javadoc.
+    // -----------------------------------------------------------------------------------------------------------------
+
+    configurations {
+        // Holds only the Lombok jar, to run the delombok tool from it (compileOnly cannot be resolved on its own).
+        lombokTool
+    }
+
+    dependencies {
+        lombokTool catalog.lombok
+    }
+
+    def delombokDir = layout.buildDirectory.dir('delombok')
+    def delombok = tasks.register('delombok', JavaExec) {
+        description = 'Writes a copy of the main source with the Lombok annotations expanded, for Javadoc.'
+        def mainSource = sourceSets.main.java.sourceDirectories
+        def mainCompileClasspath = sourceSets.main.compileClasspath
+        inputs.files(mainSource)
+        inputs.files(mainCompileClasspath)
+        outputs.dir(delombokDir)
+        // Run with the same JDK as the compiler (the toolchain above), so delombok parses the same Java version.
+        javaLauncher = javaToolchains.launcherFor(java.toolchain)
+        classpath = configurations.lombokTool
+        mainClass = 'lombok.launch.Main'
+        // Lombok still uses sun.misc.Unsafe, which JDK 24+ warns about on every run; allowing it silences the warning.
+        jvmArgs '--sun-misc-unsafe-memory-access=allow'
+        argumentProviders.add({
+            [
+                    'delombok',
+                    *mainSource.files.findAll { it.exists() }.collect { it.absolutePath },
+                    "--target=${delombokDir.get().asFile.absolutePath}".toString(),
+                    '--encoding=UTF-8',
+                    // The classpath lets delombok resolve the types the source uses, as the compiler would.
+                    "--classpath=${mainCompileClasspath.asPath}".toString(),
+                    // "pretty" leaves out what Javadoc does not need: @SuppressWarnings and @Generated annotations on
+                    // generated members, and the "generated by delombok" comment at the top of each file.
+                    '--format=pretty',
+                    // Copy only .java files; Javadoc needs nothing else from the source folder.
+                    '--nocopy',
+            ]
+        } as CommandLineArgumentProvider)
+        // Start from an empty copy, so a source file deleted from src/main/java does not linger in Javadoc. The file
+        // operations service is looked up now, at configuration time: Gradle deprecates using `project` while a task
+        // runs (it breaks the configuration cache).
+        def fileSystemOperations = services.get(FileSystemOperations)
+        doFirst {
+            fileSystemOperations.delete {
+                delete delombokDir
+            }
+        }
+    }
+
+    tasks.named('javadoc', Javadoc) {
+        dependsOn delombok
+        source = delombokDir
+        options.encoding = 'UTF-8'
+        // The demo applications keep their classes package-private, as nothing outside the application uses them,
+        // and Javadoc documents only public and protected ones by default, so e.g. rest_demo_app's Javadoc would show
+        // only RestApplication, without the controller. Documenting package-private classes and members too makes
+        // each application's Javadoc show its own code. The libraries keep the default: their Javadoc is their API.
+        if (project.name.endsWith('_demo_app')) {
+            options.memberLevel = JavadocMemberLevel.PACKAGE
+        }
+    }
+}

@@ -1,0 +1,7 @@
+EUR
+fr-FR
+fr-FR
+1 234,56
+2 000,00
+FEWEST
+/exit

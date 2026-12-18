@@ -1,0 +1,13 @@
+{
+  "currency": "USD",
+  "pieces": [
+    {
+      "name": "made-up 5",
+      "unitValue": 5
+    },
+    {
+      "name": "made-up 2",
+      "unitValue": 2
+    }
+  ]
+}
